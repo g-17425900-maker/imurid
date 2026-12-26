@@ -1,17 +1,100 @@
-// DEMO tempatan. Tiada permintaan rangkaian untuk pendaftaran atau statistik.
-document.write('<div style="text-align:center;background:#ffdd78;color:#102a43;padding:10px;font:bold 15px Arial">DEMO • Data rekaan sahaja. Gunakan nama UJIAN. Pendaftaran tidak dihantar.</div>');
-let tamat=0;
-async function portalRequest(name,a){
- if(name==='registerPublicVisitor'){
-   tamat=Date.now()+1800000;
-   return {success:true,sessionToken:'demo',sessionDuration:1800};
- }
- const valid=Date.now()<tamat && a[a.length-1]==='demo';
- if(name==='verifyPublicVisitorSession')return {success:true,valid};
- if(!valid)throw Error();
- const monthly=name==='getPublicVisitorMonthlyReport';
- const date=monthly?a[0]+'-'+String(a[1]).padStart(2,'0')+'-01':a[0];
- const row={jumlahLayak:20,bilanganMurid:20,jumlahMurid:20,hadir:18,lewat:0,tidakHadir:2,hariPersekolahan:1,jumlahPenuhKehadiranSepatutnya:20,peratusKehadiran:90};
- const day={tarikh:date,jumlahHadir:18,jumlahHadirTermasukLewat:18,jumlahLewat:0,jumlahTidakHadir:2,peratusKehadiran:90};
- return {success:true,data:{...day,statusHari:'DEMO',statusData:'DEMO',jumlahLayak:20,jumlahHariPersekolahan:1,jumlahHariLengkap:1,jumlahHariTidakLengkap:0,purataPeratusHarian:90,jantina:{lelaki:10,perempuan:10},mengikutKelas:{'TAHUN 1':row},rmt:{jumlahLayak:10,jumlahHadir:9,jumlahTidakHadir:1,statusData:'DEMO'},trendHarian:[day]}};
+// =====================================================
+// i-MURID SK TOGOP TUARAN
+// MODUL LAPORAN PELAWAT V2.0
+// SAMBUNGAN CLOUDFLARE WORKER
+// MOD UJIAN
+// =====================================================
+
+const PORTAL_API_URL =
+  "https://imurid-api.g-17425900.workers.dev/api";
+
+// PAPAR NOTIS UJIAN
+document.addEventListener("DOMContentLoaded", function () {
+
+  const notice = document.createElement("div");
+
+  notice.style.cssText = `
+    background:#ffdd78;
+    color:#102A43;
+    padding:12px;
+    text-align:center;
+    font-family:Arial,sans-serif;
+    font-weight:bold;
+    font-size:14px;
+    line-height:1.5;
+    position:relative;
+    z-index:9999;
+  `;
+
+  notice.textContent =
+    "MOD UJIAN • Gunakan nama UJIAN sahaja. " +
+    "Pendaftaran direkodkan dalam database ujian.";
+
+  document.body.prepend(notice);
+
+});
+
+// FUNGSI KOMUNIKASI API
+async function portalRequest(name, args) {
+
+  const allowedFunctions = [
+    "registerPublicVisitor",
+    "verifyPublicVisitorSession",
+    "getPublicVisitorDailyReport",
+    "getPublicVisitorMonthlyReport"
+  ];
+
+  if (!allowedFunctions.includes(name)) {
+    throw new Error("Fungsi tidak dibenarkan.");
+  }
+
+  if (!Array.isArray(args)) {
+    throw new Error("Parameter tidak sah.");
+  }
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(function () {
+    controller.abort();
+  }, 60000);
+
+  try {
+
+    const response = await fetch(PORTAL_API_URL, {
+      method: "POST",
+      mode: "cors",
+      credentials: "omit",
+      cache: "no-store",
+      signal: controller.signal,
+
+      headers: {
+        "Content-Type": "application/json"
+      },
+
+      body: JSON.stringify({
+        name: name,
+        args: args
+      })
+    });
+
+    if (!response.ok) {
+      throw new Error("Sambungan API gagal.");
+    }
+
+    const result = await response.json();
+
+    if (
+      !result ||
+      typeof result.success !== "boolean"
+    ) {
+      throw new Error("Respons API tidak sah.");
+    }
+
+    return result;
+
+  } finally {
+
+    clearTimeout(timeout);
+
+  }
 }
