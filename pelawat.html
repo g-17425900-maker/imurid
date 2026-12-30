@@ -1460,8 +1460,16 @@ footer{background:#142a3f;color:#eaf0f5;border-top:2px solid #f8d47d;padding:18p
       return '<tr><td>'+escapeHtml(n)+'</td>'+a.map(x=>'<td>'+number(x)+'</td>').join('')+(monthly?'<td>'+percent(v.peratusKehadiran)+'</td>':'')+'</tr>';
     }).join('')+'</tbody></table></div>';
   }
+  function renderC21D(r){
+    return '<h3>Statistik RMT</h3><div class="stats">'+
+      statCard('Bilangan penerima RMT',number(r.penerima))+
+      statCard('Jumlah penuh kehadiran sepatutnya',number(r.sepatutnya))+
+      statCard('Hadir RMT',number(r.hadir))+statCard('Tidak hadir RMT',number(r.tidakHadir))+
+      statCard('Peratus kehadiran RMT',percent(r.peratus))+'</div>'+
+      '<p class="muted">Hanya hari lengkap diambil kira. Setiap penerima dikira sekali sebulan. Kehadiran sepatutnya ialah jumlah penerima yang layak pada setiap hari lengkap. Hadir termasuk lewat.</p>';
+  }
   function renderGender(g,m){
-    return '<h3>Statistik Mengikut Jantina'+(m?' (murid-hari)':'')+'</h3><div class="stats">'+statCard('Lelaki',number(g.lelaki))+statCard('Perempuan',number(g.perempuan))+'</div>';
+    return '<h3>Statistik Mengikut Jantina'+(m==='C'?' (murid unik pada hari lengkap)':m?' (murid-hari)':'')+'</h3><div class="stats">'+statCard('Lelaki',number(g.lelaki))+statCard('Perempuan',number(g.perempuan))+'</div>';
   }
   function renderRmt(r,m){
     return '<h3>Statistik RMT'+(m?' (murid-hari)':'')+'</h3><div class="stats">'+statCard('Layak RMT',number(r.jumlahLayak))+statCard('Hadir RMT',number(r.jumlahHadir))+statCard('Tidak hadir RMT',number(r.jumlahTidakHadir))+'</div>'+(m?'<p class="muted">Murid-hari ialah jumlah bilangan murid bagi setiap hari lengkap. Seorang murid yang layak selama lima hari menyumbang lima murid-hari.</p>':'');
@@ -1586,9 +1594,9 @@ footer{background:#142a3f;color:#eaf0f5;border-top:2px solid #f8d47d;padding:18p
             statCard('Kehadiran', percent(d.peratusKehadiran)) +
             statCard('Purata harian', percent(d.purataPeratusHarian)) +
             '</div>' +
-            renderGender(d.jantina,true) +
+            (d.jumlahHariLengkap===0?'<p>Belum ada hari lengkap untuk statistik jantina dan RMT.</p>':d.pilihanC?renderGender(d.pilihanC.jantina,'C'):renderGender(d.jantina,true)) +
             renderClasses(d.mengikutKelas, true) +
-            renderRmt(d.rmt, true) +
+            (d.jumlahHariLengkap===0?'':d.pilihanC?renderC21D(d.pilihanC):renderRmt(d.rmt, true)) +
             renderMonthlyTrend(d.trendHarian);
 
           showMessage('reportMessage', result.message, 'success');
